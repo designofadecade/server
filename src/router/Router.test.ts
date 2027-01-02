@@ -286,6 +286,28 @@ describe('Router', () => {
       expect(response.body).toBe('static');
     });
 
+    it.each([
+      ['/café', '/caf%C3%A9'],
+      ['/caf%C3%A9', '/café'],
+    ])('keeps explicit static registrations for %s and %s', async (first, second) => {
+      class LiteralRoutes extends Routes {
+        constructor(router: Router) {
+          super(router);
+          for (const path of [first, second]) {
+            this.addRoute(path, 'GET', async () => ({ status: 200, body: path }));
+          }
+        }
+      }
+      const literals = new Router({ initRoutes: [LiteralRoutes] });
+      for (const path of [first, second]) {
+        const response = await literals.eventFunction({
+          requestContext: { http: { method: 'GET', path } },
+          headers: {},
+        });
+        expect(response.body).toBe(path);
+      }
+    });
+
     it('should match dynamic routes with parameters', async () => {
       const event = {
         requestContext: {

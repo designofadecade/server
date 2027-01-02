@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Static routes such as `/café` now match the encoded request path
+  `/caf%C3%A9` in Node and Event Functions. Explicitly registered encoded
+  paths still take precedence. Path parameters remain percent-encoded.
+
 ## [11.0.0] - 2026-11-20
 
 Adds the AWS Lambda **Web Function** deployment model and renames the existing

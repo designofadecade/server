@@ -109,6 +109,32 @@ class EchoRoutes extends Routes {
 }
 
 describe('Router integration', () => {
+  it('matches a Unicode static route on Node and Event Function paths', async () => {
+    class CafeRoutes extends Routes {
+      constructor(router: Router) {
+        super(router);
+        this.addRoute('/café', 'GET', async ({ path, route }) => ({
+          status: 200,
+          body: { path, route },
+        }));
+      }
+    }
+    const router = new Router({ initRoutes: [CafeRoutes] });
+    live = await listen(router);
+    const result = await request(live.port, '/caf%C3%A9/?q=1');
+    expect(result.status).toBe(200);
+    expect(JSON.parse(result.body)).toEqual({ path: '/caf%C3%A9/', route: '/café' });
+
+    for (const path of ['/caf%C3%A9', '/café']) {
+      const response = await router.eventFunction({
+        requestContext: { http: { method: 'GET', path } },
+        headers: {},
+      });
+      expect(response.statusCode).toBe(200);
+      expect(JSON.parse(response.body)).toEqual({ path, route: '/café' });
+    }
+  });
+
   describe('malformed requests', () => {
     it('should answer 400 to a malformed Host header and stay alive', async () => {
       live = await listen(new Router({ initRoutes: [EchoRoutes] }));
