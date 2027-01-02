@@ -4,7 +4,7 @@ import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto
 import { logger } from '../logger/Logger.js';
 import RouteError from './RouteError.js';
 import { isCorsSafelistedContentType, isSameOriginRequest } from './origin.js';
-import { checkRequestPath, parseRequestTarget } from './requestTarget.js';
+import { checkRequestPath, encodeRequestPath, parseRequestTarget } from './requestTarget.js';
 import {
   RAW_BODY,
   answerPayloadTooLarge,
@@ -312,6 +312,7 @@ export default class Router {
   }
 
   #buildRoutesPatterns(routes: RouteRegistration[]): void {
+    const encodedStatic = new Map<string, RouteRegistration>();
     for (const route of routes) {
       if (typeof route.path !== 'string' || typeof route.handler !== 'function') {
         throw new Error('Each route must have a valid path string and handler function');
@@ -342,8 +343,16 @@ export default class Router {
           // guarded by an auth middleware ran unguarded while the same guard on
           // a dynamic path worked.
           this.#routes.static.set(pathMethodKey, route);
+          const encoded = encodeRequestPath(normalizedPath);
+          if (encoded !== normalizedPath) encodedStatic.set(`${encoded}::${method}`, route);
         }
       }
+    }
+
+    // Node sends /caf%C3%A9 where an Event Function may supply /café. Index
+    // both without decoding requests or shadowing an explicitly registered path.
+    for (const [key, route] of encodedStatic) {
+      if (!this.#routes.static.has(key)) this.#routes.static.set(key, route);
     }
   }
 

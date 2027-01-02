@@ -83,6 +83,11 @@ function encodePathCharacter(character: string): string {
   }
 }
 
+/** Encode a literal path as Node requests do, preserving existing percent escapes. */
+export function encodeRequestPath(path: string): string {
+  return path.replace(PATH_ENCODE, encodePathCharacter);
+}
+
 /**
  * Splits a Node request target (`req.url`) into path and query without URL
  * resolution, or returns why it is refused. Only origin-form is accepted:
@@ -107,7 +112,7 @@ export function parseRequestTarget(
   if (rawQuery.includes('#')) return { refused: 'fragment' };
 
   return {
-    path: rawPath.replace(PATH_ENCODE, encodePathCharacter),
+    path: encodeRequestPath(rawPath),
     // URLSearchParams decodes exactly as `URL.searchParams` did: URL parsing
     // only percent-encodes characters, which this decodes back. The `?` is
     // put back because URLSearchParams strips one leading `?`, and without

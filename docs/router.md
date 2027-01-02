@@ -473,6 +473,10 @@ interface RouterResponse {
 The router uses URLPattern for powerful route matching:
 
 ```typescript
+// Static routes also match their encoded spelling unless registered separately.
+this.addRoute('/café', 'GET', handler);
+// Matches: /caf%C3%A9
+
 // Path parameters
 this.addRoute('/users/:id', 'GET', handler);
 // Matches: /users/123
